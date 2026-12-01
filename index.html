@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Радар-оповеститель</title>
+<style>
+:root{--bg:#f4f5f7;--fg:#1b1f24;--tile:#d5dae0;--tf:#46505c;--muted:#6b7480;--card:#fff;--d:#e5251f;--m:#7a0e18;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--fg:#eef1f4;--tile:#2a313a;--tf:#aab4c0;--muted:#8b95a1;--card:#1a1f25;--m:#9b1324}}
+:root[data-theme="dark"]{--bg:#111418;--fg:#eef1f4;--tile:#2a313a;--tf:#aab4c0;--muted:#8b95a1;--card:#1a1f25;--m:#9b1324}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:16px 12px 24px}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.seg button{font:inherit;font-size:15px;font-weight:600;padding:10px;border-radius:10px;border:2px solid var(--tile);background:var(--card);color:var(--fg)}
+.seg button[aria-pressed="true"]{border-color:var(--fg)}
+.seg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.bar b{font-size:16px}
+.rst{font:inherit;font-size:14px;border:1px solid var(--muted);background:transparent;color:var(--fg);border-radius:8px;padding:6px 10px}
+svg{display:block;width:100%;height:auto;background:var(--card);border-radius:12px}
+.c{fill:var(--tile);stroke:var(--bg);stroke-width:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.c.d{fill:var(--d)}.c.m{fill:var(--m)}.c.b{fill:url(#st)}
+.c.d,.c.m,.c.b{animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.72}}
+@media (prefers-reduced-motion:reduce){.c.d,.c.m,.c.b{animation:none}}
+.sea{fill:var(--card);pointer-events:none}
+text{font:600 4.6px system-ui,sans-serif;fill:var(--tf);text-anchor:middle;pointer-events:none}
+#info{margin-top:10px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;min-height:2.8em}
+</style>
+</head>
+<body>
+<main>
+<h1>Радар-оповеститель</h1>
+<p class="sub">Приблизительная карта европейской части России. Выберите режим и нажмите на регион — он станет красным.</p>
+<div class="seg">
+<button id="bd" aria-pressed="true"><i style="background:var(--d)"></i>Беспилотники</button>
+<button id="bm" aria-pressed="false"><i style="background:var(--m)"></i>Ракеты</button>
+</div>
+<div class="bar"><span>БПЛА: <b id="nd">0</b> · Ракеты: <b id="nm">0</b></span><button class="rst" id="r">Отбой</button></div>
+<svg id="s" viewBox="0 0 282 285" role="img" aria-label="Карта европейской части России">
+<defs><pattern id="st" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" style="fill:var(--d)"/><rect x="3" width="3" height="6" style="fill:var(--m)"/></pattern></defs>
+</svg>
+<div id="info">Нажмите на регион, чтобы объявить тревогу. Повторное нажатие — отбой.</div>
+</main>
+<script>
+var NS="http://www.w3.org/2000/svg",LON=19.5,LAT=69.9;
+function P(a){return[(a[0]-LON)*6,(LAT-a[1])*10]}
+function pts(s){return s.split(" ").map(function(t){return P(t.split(",").map(Number))})}
+function dd(p){return"M"+p.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join("L")+"Z"}
+function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+var OUT=pts("31.1,69.8 34,69.3 37,69 39.8,68.1 41.2,67.2 41,66.4 43.3,66.2 44,67.5 43.3,68.6 46,68.2 48,67.7 53,68.4 56,68.6 60,69.5 63,69.5 66,69 66,66.5 64,65 61,64 60,62 59.5,60 59,58.5 59.5,56.5 59.8,54.8 61.6,52.5 61.2,51.3 58.5,50.8 55.5,50.6 52,51.3 50.5,51.6 48.5,51.4 46.8,50.2 47,49 47.2,47.8 48.8,46.7 49.3,46.4 48,45.8 47.2,44.8 47.4,43.6 47.6,43 48.2,42.2 47.9,41.8 46.5,41.9 45.5,42.5 44.5,42.7 43.5,42.6 42,43.2 41.2,43.4 40,43.4 39.1,44.1 37.8,44.7 37.3,44.9 36.7,45.2 37.5,45.4 38.3,46.7 38.9,47.2 38.2,47.6 39.8,48.5 39.9,49.6 37.7,50.4 36.5,50.3 35.2,51.3 35.2,52.1 34.1,52.3 32.9,52.3 31.8,53.3 31.4,54.2 30.8,55 29.8,55.8 28.2,56.2 27.9,57.5 27.4,57.6 27.4,58.9 28,59.5 29,59.7 30.2,59.95 29.5,60.05 28.9,60.4 28.7,60.6 28,60.55 28.8,61.2 30.2,61.9 31.4,62.9 30,63.5 29.9,64.5 30.1,65.6 29.8,66.8 30.1,67.6 28.9,68.5 29.5,69.1");
+var SEA=pts("32.4,67 35,66.2 38,66.1 41.2,66.6 43.8,66.3 44,65.2 41,64.7 40,64.4 37.6,63.9 36,64.3 34.8,64.9 34.3,65.8 33.2,66.4");
+var KAL=pts("19.65,54.45 22.8,54.35 22.8,54.9 21.2,55.3 20.1,54.9");
+var D=[["Мурманская область","Мурм",35.5,67.9,1.9],["Ненецкий АО","НАО",53,67.5,2.1],["Карелия","Карелия",33,63.8,2.1],["Архангельская область","Архангельская",42,63.5,3.2],["Республика Коми","Коми",55,63.8,3.2],
+["Ленинградская область","Лен.",32.5,60.3,1.4],["Вологодская область","Вологодская",40.5,59.6,1.9],["Кировская область","Кировская",49.5,58.5,1.7],["Пермский край","Пермский",56.5,59,2],
+["Псковская область","Пск.",29,57,1.2],["Новгородская область","Новг.",32.5,58.4,1.2],["Тверская область","Тверская",34.5,57,1.4],["Ярославская область","Ярос.",39,57.7,.95],["Костромская область","Костр.",43.5,58.5,1.2],["Марий Эл","Мар.",48,56.7,.75],["Удмуртия","Удм.",52.5,57.1,1],["Башкортостан","Башкортостан",56.5,54.3,1.9],
+["Смоленская область","Смол.",32.5,54.9,1.1],["Московская область","МО",37.8,55.5,1.05],["Ивановская область","Иван.",41.5,57,.74],["Нижегородская область","Нижегор.",44,56.3,1.4],["Чувашия","Чув.",47.3,55.4,.68],["Татарстан","Татар.",50.8,55.3,1.3],
+["Брянская область","Брян.",33.4,53,.95],["Калужская область","Калуж.",35.5,54.4,.88],["Тульская область","Тула",37.5,53.9,.8],["Рязанская область","Ряз.",40.5,54.4,1],["Владимирская область","Влад.",40.5,56.1,.87],["Мордовия","Морд.",44.2,54.4,.82],["Ульяновская область","Ульян.",47.7,54,.98],["Самарская область","Самар.",50.5,53.2,1.2],["Оренбургская область","Оренбургская",56.5,52.3,1.8],
+["Курская область","Курск.",36.2,51.8,.88],["Орловская область","Орёл",36.5,52.9,.8],["Липецкая область","Липец.",39,52.9,.79],["Тамбовская область","Тамб.",41.5,52.9,.94],["Пензенская область","Пенз.",45,53.1,1.05],["Саратовская область","Саратовская",46.5,51.7,1.6],
+["Белгородская область","Белг.",36.6,50.7,.83],["Воронежская область","Воронеж.",40,51,1.16],["Ростовская область","Ростовская",40.7,47.8,1.6],["Волгоградская область","Волгоградская",44.3,49.5,1.7],
+["Краснодарский край","Краснодарский",39.5,45.2,1.4],["Ставропольский край","Ставроп.",43.5,44.9,1.3],["Калмыкия","Калмыкия",45.5,46.2,1.4],["Астраханская область","Астрах.",47.3,47,1.1],
+["Адыгея","",40,44.6,.46],["Карачаево-Черкесия","",41.9,43.8,.6],["Кабардино-Балкария","",43.5,43.5,.56],["Северная Осетия","",44.2,43,.46],["Чечня","",45.7,43.4,.66],["Дагестан","Даг.",46.5,42.4,1.1]];
+function clip(Q,ax,ay,b){var O=[];for(var i=0;i<Q.length;i++){var A=Q[i],B=Q[(i+1)%Q.length],fa=A[0]*ax+A[1]*ay-b,fb=B[0]*ax+B[1]*ay-b;
+if(fa<=0)O.push(A);if((fa<0&&fb>0)||(fa>0&&fb<0)){var t=fa/(fa-fb);O.push([A[0]+t*(B[0]-A[0]),A[1]+t*(B[1]-A[1])])}}return O}
+var S=D.map(function(d){var p=P([d[2],d[3]]);return{n:d[0],l:d[1],x:p[0],y:p[1],r:d[4],w:Math.pow(d[4]*10,2)}});
+S.forEach(function(a){var q=OUT;S.forEach(function(b){if(b===a||q.length<3)return;
+q=clip(q,b.x-a.x,b.y-a.y,(b.x*b.x+b.y*b.y-a.x*a.x-a.y*a.y+a.w-b.w)/2)});a.q=q});
+var svg=document.getElementById("s"),info=document.getElementById("info"),st={},mode="d",NAME={d:"Беспилотники",m:"Ракеты"};
+function hm(){return new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+function reg(name,node,lab){
+  st[name]={d:null,m:null,node:node,lab:lab};
+  node.setAttribute("class","c");node.style.cursor="pointer";
+  var tt=el("title",{});tt.textContent=name;node.appendChild(tt);
+  node.addEventListener("click",function(){
+    var s=st[name];s[mode]=s[mode]?null:hm();paint(name);
+    var p=[];if(s.d)p.push("беспилотная опасность с "+s.d);if(s.m)p.push("ракетная опасность с "+s.m);
+    info.textContent=name+" — "+(p.length?p.join("; ")+".":"отбой.");count();
+  });
+}
+function paint(n){var s=st[n],a=s.d||s.m;s.node.setAttribute("class","c"+(s.d&&s.m?" b":s.d?" d":s.m?" m":""));if(s.lab)s.lab.style.fill=a?"#fff":""}
+function count(){var d=0,m=0;for(var k in st){if(st[k].d)d++;if(st[k].m)m++}document.getElementById("nd").textContent=d;document.getElementById("nm").textContent=m}
+S.forEach(function(a){
+  var n,lab=null;
+  if(a.q.length>=3){n=el("path",{d:dd(a.q)});svg.appendChild(n);
+    if(a.l&&a.r>=1.3){var cx=0,cy=0;a.q.forEach(function(p){cx+=p[0];cy+=p[1]});
+      lab=el("text",{x:(cx/a.q.length).toFixed(1),y:(cy/a.q.length+1.6).toFixed(1)});lab.textContent=a.l;svg.appendChild(lab)}}
+  else{n=el("circle",{cx:a.x,cy:a.y,r:a.r*4});svg.appendChild(n)}
+  reg(a.n,n,lab);
+});
+svg.appendChild(el("path",{d:dd(SEA),"class":"sea"}));
+var k=el("path",{d:dd(KAL)});svg.appendChild(k);reg("Калининградская область",k,null);
+[["Москва",37.6,55.75],["Санкт-Петербург",30.3,59.9]].forEach(function(d){var p=P([d[1],d[2]]);var c=el("circle",{cx:p[0],cy:p[1],r:3.4});c.style.strokeWidth=".9";svg.appendChild(c);reg(d[0],c,null)});
+function setMode(m){mode=m;document.getElementById("bd").setAttribute("aria-pressed",m=="d");document.getElementById("bm").setAttribute("aria-pressed",m=="m");
+  document.getElementById("r").textContent="Отбой: "+NAME[m].toLowerCase();info.textContent="Режим: "+NAME[m].toLowerCase()+". Нажмите на регион."}
+document.getElementById("bd").onclick=function(){setMode("d")};
+document.getElementById("bm").onclick=function(){setMode("m")};
+document.getElementById("r").onclick=function(){for(var n in st){st[n][mode]=null;paint(n)}count();info.textContent="Отбой: "+NAME[mode].toLowerCase()+", все регионы."};
+setMode("d");info.textContent="Нажмите на регион, чтобы объявить тревогу. Повторное нажатие — отбой.";
+</script>
+</body>
+</html>
